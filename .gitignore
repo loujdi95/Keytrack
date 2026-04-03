@@ -1,0 +1,35 @@
+# Environment variables (sensitive - never commit)
+.env
+*.env
+backend/.env
+
+# Go build artifacts
+backend/main
+*.exe
+*.out
+
+# Node modules
+node_modules/
+frontend/node_modules/
+
+# Vite build output
+frontend/dist/
+
+# Go module cache
+go/pkg/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Temporary files
+*.tmp
+*.append.tmp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

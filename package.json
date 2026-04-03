@@ -1,0 +1,32 @@
+{
+  "dependencies": {
+    "axios": "^1.14.0",
+    "chart.js": "^4.5.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.7.0",
+    "react-chartjs-2": "^5.3.1",
+    "react-router-dom": "^7.13.2",
+    "tailwind-merge": "^3.5.0"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.27",
+    "concurrently": "^9.2.1",
+    "postcss": "^8.5.8",
+    "tailwindcss": "^4.2.2"
+  },
+  "name": "keytrack",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev-back": "cd backend && \"C:\\Program Files\\Go\\bin\\go.exe\" run main.go",
+    "dev-front": "cd frontend && npm run dev",
+    "dev": "concurrently \"npm run dev-back\" \"npm run dev-front\"",
+    "start": "npm run dev",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

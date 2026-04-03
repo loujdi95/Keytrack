@@ -1,0 +1,24 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=mysql-1502bf0a-ayzard95-7e66.d.aivencloud.com
+      - DB_PORT=17687
+      - DB_USER=avnadmin
+      - DB_NAME=defaultdb
+      - JWT_SECRET=super-secret-key
+      - PORT=8080
+    # Note: DB_PASSWORD must be provided in .env or as environment variable
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
