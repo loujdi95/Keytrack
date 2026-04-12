@@ -1,0 +1,141 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 14% 96%;
+    --foreground: 220 14% 4%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 14% 4%;
+
+    --primary: 0 0% 16.1%;
+    --primary-foreground: 210 40% 98%;
+
+    --muted: 220 14% 90%;
+    --muted-foreground: 220 8% 40%;
+
+    --border: 220 13% 85%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --border: 217.2 32.6% 17.5%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+/* Quill Editor Overrides */
+.ql-toolbar.ql-snow {
+  border-top-left-radius: 0.5rem !important;
+  border-top-right-radius: 0.5rem !important;
+  border-color: hsl(var(--border)) !important;
+  background-color: hsl(var(--muted)/0.3) !important;
+}
+.ql-container.ql-snow {
+  border-bottom-left-radius: 0.5rem !important;
+  border-bottom-right-radius: 0.5rem !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+/* Professional Print Styles */
+@media print {
+  @page {
+    size: A4;
+    margin: 20mm;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Hide UI elements */
+  aside, 
+  nav, 
+  button, 
+  .print-hidden,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Reset layout for print */
+  .flex, .grid {
+    display: block !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  .min-h-screen {
+    min-height: auto !important;
+  }
+
+  /* Card styling for print */
+  .card, .border {
+    border: 1px solid #eee !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    margin-bottom: 2rem !important;
+    padding: 1.5rem !important;
+    background: #fafafa !important;
+  }
+
+  h1, h2, h3, h4 {
+    color: black !important;
+    margin-top: 1rem !important;
+  }
+
+  /* Font adjustments */
+  .text-muted-foreground {
+    color: #666 !important;
+  }
+
+  /* Charts adjustments */
+  .recharts-responsive-container {
+    width: 100% !important;
+    height: 300px !important;
+  }
+
+  /* Force display of hidden elements meant for print */
+  .print-only {
+    display: block !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
