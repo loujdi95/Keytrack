@@ -1,3 +1,5 @@
+//go:build ignore
+
 package main
 
 import (
@@ -89,6 +91,18 @@ func main() {
 		DeploymentLocation: "AWS eu-west-3", Status: "Archived",
 		Associations: []models.AssetAssociation{
 			{Entity: "AWS", Role: "Infrastructure"},
+		},
+	})
+
+	db.Create(&models.KeyMetadata{
+		Category: "Key", Subtype: "Symmetric",
+		Name: "db-encryption-master.key", Application: "Database Core",
+		GenerationMethod: "Internal", Algorithm: "AES-256-GCM",
+		CreationDate: now,
+		ExpirationDate: future180, ResponsibleTeam: "DevOps",
+		DeploymentLocation: "HashiCorp Vault", Status: "Active",
+		Associations: []models.AssetAssociation{
+			{Entity: "Acme Corp", Role: "Responsible"},
 		},
 	})
 

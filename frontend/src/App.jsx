@@ -52,7 +52,7 @@ const Button = ({ children, className, variant="default", ...props }) => {
 const Modal = ({ isOpen, onClose, title, children, maxWidth = 'max-w-lg' }) => {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 transition-opacity duration-300" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 transition-opacity duration-300" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <Card className={cn("w-full p-6 relative shadow-2xl animate-in zoom-in-95 duration-200", maxWidth)} onClick={e => e.stopPropagation()}>
         <button onClick={onClose} className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors z-10">
            <X className="w-5 h-5" />
@@ -97,20 +97,218 @@ const ToastProvider = ({ children }) => {
   );
 };
 
-const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message }) => (
-  <Modal isOpen={isOpen} onClose={onClose} title={title}>
+// Multi-language system
+const translations = {
+  en: {
+    dashboard: "Dashboard",
+    assets: "Assets Management",
+    analytics: "Analytics & Stats",
+    analytics_subtitle: "Interactive security posture and forecasting",
+    no_expirations: "No expirations in this range",
+    no_data: "No trend data available",
+    reports: "Reports",
+    users: "Users",
+    inventories: "Inventories",
+    settings: "Settings",
+    logout: "Logout",
+    search: "Search...",
+    add_cert: "Add Certificate",
+    add_key: "Add Key",
+    active: "Active",
+    archived: "Archived",
+    expired: "Expired",
+    critical: "Critical (≤7d)",
+    all_assets: "All Assets",
+    recent_activity: "Recent Activity",
+    no_assets: "No assets found",
+    clear_filters: "Clear filters",
+    language: "English",
+    total_assets: "Total Assets",
+    expiring_soon: "Expiring Soon",
+    risk_factor: "Risk Factor",
+    roadmap: "Expiration Roadmap",
+    category_dist: "Category Distribution",
+    status_summary: "Status Summary",
+    weekly: "Weekly",
+    monthly: "Monthly",
+    yearly: "Yearly",
+    team_filter: "All Teams",
+    cat_filter: "All Categories",
+    quick_insights: "Quick Insights",
+    filtered_assets: "Filtered Assets",
+    menu_main: "Main Menu",
+    menu_admin: "Administration",
+    menu_system: "System",
+    security_notice: "Metadata Tracking Mode: For security reasons, we only track metadata (dates, algorithm, identifiers). NEVER upload private or symmetric key files. This tool parses public keys and certificates for metadata only.",
+    search_placeholder: "Search name, entity, app, team...",
+    login_title: "Welcome to KeyTrack",
+    login_subtitle: "Sign in to manage your keys",
+    username: "Username",
+    password: "Password",
+    signin: "Sign In",
+    login_failed: "Login failed. Please check your credentials.",
+    primary_id: "Primary Identification",
+    tech_specs: "Technical Specifications",
+    org_context: "Organizational Context",
+    impacted_entities: "Impacted Entities & Specific Roles",
+    descriptive_name: "Descriptive Name",
+    select_method: "Select Method",
+    algorithm_format: "Algorithm/Format",
+    application: "Application",
+    add_association: "Add Association",
+    parse: "Parse",
+    metadata: "Metadata",
+    back_to_assets: "Back to All Assets",
+    edit: "Edit",
+    save_changes: "Save Changes",
+    cancel: "Cancel",
+    renew: "Renew",
+    add_new: "Add New Key/Certificate",
+    loading: "Loading...",
+    name: "Name",
+    category: "Category",
+    entities: "Entities",
+    status: "Status",
+    expiration: "Expiration",
+    action: "Action",
+    select_entity: "Select Entity...",
+    clear_filters_count: "Clear filters",
+    no_assets_match: "No assets match your filters",
+    try_adjusting: "Try adjusting your search or filters",
+    view: "View",
+    expired_ago: "Expired {days}d ago",
+    days_remaining: "{days}d remaining",
+    parse_metadata_info: "Drop a .pub, .crt, .pem file to parse metadata automatically",
+    attach_file: "Attach File",
+    attach_file_info: "Attach procedure PDFs, screenshots of configuration, or external certificates (Max 10MB).",
+    register: "Register",
+    import_app_entities: "Import application entities?",
+    skip: "Skip",
+    import_all: "Import All",
+    impacted_description: "The application <b>{appName}</b> is used by <b>{count}</b> entities. Do you want to add them as impacted by this asset?",
+  },
+  fr: {
+    dashboard: "Tableau de Bord",
+    assets: "Gestion des Actifs",
+    analytics: "Analyses & Stats",
+    analytics_subtitle: "Posture de sécurité interactive et prévisions",
+    no_expirations: "Aucune expiration dans cette période",
+    no_data: "Aucune donnée disponible",
+    reports: "Rapports",
+    users: "Utilisateurs",
+    inventories: "Inventaires",
+    settings: "Configuration",
+    logout: "Déconnexion",
+    search: "Rechercher...",
+    add_cert: "Ajouter Certificat",
+    add_key: "Ajouter Clé",
+    active: "Actif",
+    archived: "Archivé",
+    expired: "Expiré",
+    critical: "Critique (≤7j)",
+    all_assets: "Tous les Actifs",
+    recent_activity: "Activité Récente",
+    no_assets: "Aucun actif trouvé",
+    clear_filters: "Effacer les filtres",
+    language: "Français",
+    total_assets: "Total des Actifs",
+    expiring_soon: "Expire Bientôt",
+    risk_factor: "Facteur de Risque",
+    roadmap: "Feuille de Route des Expirations",
+    category_dist: "Distribution par Catégorie",
+    status_summary: "Résumé des Statuts",
+    weekly: "Hebdomadaire",
+    monthly: "Mensuel",
+    yearly: "Annuel",
+    team_filter: "Toutes les Équipes",
+    cat_filter: "Toutes les Catégories",
+    quick_insights: "Aperçu Rapide",
+    filtered_assets: "Actifs Filtrés",
+    security_notice: "Mode Suivi de Métadonnées : Pour des raisons de sécurité, nous ne suivons que les métadonnées. Ne téléchargez JAMAIS de fichiers de clés privées ou symétriques. Cet outil analyse uniquement les clés publiques et certificats.",
+    search_placeholder: "Rechercher nom, entité, app, équipe...",
+    login_title: "Bienvenue sur KeyTrack",
+    login_subtitle: "Connectez-vous pour gérer vos clés",
+    username: "Nom d'utilisateur",
+    password: "Mot de passe",
+    signin: "Se connecter",
+    login_failed: "Échec de la connexion. Veuillez vérifier vos identifiants.",
+    primary_id: "Identification Primaire",
+    tech_specs: "Spécifications Techniques",
+    org_context: "Contexte Organisationnel",
+    impacted_entities: "Entités Impactées & Rôles Spécifiques",
+    descriptive_name: "Nom Descriptif",
+    select_method: "Sélectionner Méthode",
+    algorithm_format: "Algorithme/Format",
+    application: "Application",
+    add_association: "Ajouter Association",
+    parse: "Analyser",
+    metadata: "Métadonnées",
+    back_to_assets: "Retour aux Actifs",
+    edit: "Modifier",
+    save_changes: "Enregistrer",
+    cancel: "Annuler",
+    renew: "Renouveler",
+    clear_filters_count: "Effacer les filtres",
+    no_assets_match: "Aucun actif ne correspond à vos filtres",
+    try_adjusting: "Essayez d'ajuster votre recherche ou vos filtres",
+    view: "Voir",
+    expired_ago: "Expiré il y a {days}j",
+    days_remaining: "{days}j restants",
+    parse_metadata_info: "Déposez un fichier .pub, .crt, .pem pour analyser les métadonnées automatiquement",
+    attach_file: "Joindre un fichier",
+    attach_file_info: "Joindre des PDFs de procédure, captures d'écran de configuration, ou certificats externes (Max 10Mo).",
+    register: "Enregistrer",
+    import_app_entities: "Importer les entités de l'application ?",
+    skip: "Passer",
+    import_all: "Importer tout",
+    impacted_description: "L'application <b>{appName}</b> est utilisée par <b>{count}</b> entités. Voulez-vous les ajouter comme impactées par cet actif ?",
+    select_entity: "Sélectionner Entité...",
+    add_new: "Ajouter Clé/Certificat",
+    loading: "Chargement...",
+    name: "Nom",
+    category: "Catégorie",
+    entities: "Entités",
+    status: "Statut",
+    expiration: "Expiration",
+    action: "Action",
+  }
+};
+
+const LanguageContext = React.createContext();
+export const useLanguage = () => React.useContext(LanguageContext);
+
+const LanguageProvider = ({ children }) => {
+  const [lang, setLang] = useState('fr'); // Default to French as requested
+  const toggleLang = () => {
+    const next = lang === 'en' ? 'fr' : 'en';
+    setLang(next);
+    localStorage.setItem('lang', next);
+  };
+  const t = (key) => translations[lang][key] || key;
+  return (
+    <LanguageContext.Provider value={{ lang, toggleLang, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+};
+
+const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message }) => {
+  const { lang, t } = useLanguage();
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={title}>
     <div className="flex flex-col items-center text-center py-4">
       <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4">
         <AlertTriangle className="w-8 h-8" />
       </div>
       <p className="text-muted-foreground mb-8 text-balance">{message}</p>
-      <div className="flex gap-3 w-full">
-        <Button variant="outline" className="flex-1" onClick={onClose}>Cancel</Button>
-        <Button variant="destructive" className="flex-1" onClick={() => { onConfirm(); onClose(); }}>Confirm Deletion</Button>
+        <div className="flex gap-3 w-full">
+          <Button variant="outline" className="flex-1" onClick={onClose}>{t('cancel')}</Button>
+          <Button variant="destructive" className="flex-1" onClick={() => { onConfirm(); onClose(); }}>{lang === 'fr' ? 'Confirmer la suppression' : 'Confirm Deletion'}</Button>
+        </div>
       </div>
-    </div>
-  </Modal>
-);
+    </Modal>
+  );
+};
 
 
 const SearchableSelect = ({ label, options, value, onChange, placeholder, required = false, className }) => {
@@ -145,6 +343,7 @@ const SearchableSelect = ({ label, options, value, onChange, placeholder, requir
         onChange={(e) => { setSearch(e.target.value); setIsOpen(true); }}
         onFocus={() => setIsOpen(true)}
         onBlur={handleBlur}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
         required={required}
       />
       {isOpen && (
@@ -201,29 +400,43 @@ const PrintReportWrapper = ({ children, title }) => (
 
 const Layout = ({ children }) => {
   const navigate = useNavigate();
+  const { lang, toggleLang, t } = useLanguage();
+
   return (
     <div className="min-h-screen bg-background text-foreground flex">
       <aside className="w-64 border-r bg-card flex flex-col p-4 gap-4 print:hidden">
-        <div className="flex items-center gap-2 font-bold text-xl text-primary mb-6">
-          <Key className="w-6 h-6" /> KeyTrack
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2 font-bold text-xl text-primary">
+            <Key className="w-6 h-6" /> KeyTrack
+          </div>
+          <button 
+            onClick={toggleLang}
+            className="w-8 h-8 flex items-center justify-center rounded-md border bg-muted/50 hover:bg-primary hover:text-primary-foreground transition-all text-[10px] font-black uppercase"
+            title="Switch Language"
+          >
+            {lang === 'en' ? 'FR' : 'EN'}
+          </button>
         </div>
-        <div className="text-[10px] uppercase font-bold text-muted-foreground/60 mt-4 mb-1 px-2 tracking-wider">Main Menu</div>
-        <Link to="/dashboard" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><BarChartIcon className="w-4 h-4"/> Dashboard</Link>
-        <Link to="/keys" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><CheckCircle2 className="w-4 h-4"/> Assets Management</Link>
-        <Link to="/reports" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><FileText className="w-4 h-4"/> Reports</Link>
+
+        <div className="text-[10px] uppercase font-bold text-muted-foreground/60 mt-4 mb-1 px-2 tracking-wider">{t('menu_main')}</div>
+        <Link to="/dashboard" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><BarChartIcon className="w-4 h-4"/> {t('dashboard')}</Link>
+        <Link to="/keys" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><CheckCircle2 className="w-4 h-4"/> {t('assets')}</Link>
+        <Link to="/reports" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><FileText className="w-4 h-4"/> {t('reports')}</Link>
+        <Link to="/analytics" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><Activity className="w-4 h-4"/> {t('analytics')}</Link>
 
         {(localStorage.getItem("role") === "admin" || localStorage.getItem("role") === "manager") && (
            <>
-             <div className="text-[10px] uppercase font-bold text-muted-foreground/60 mt-6 mb-1 px-2 tracking-wider">Administration</div>
-             <Link to="/users" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><Users className="w-4 h-4"/> User Management</Link>
-             <Link to="/inventories" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><Database className="w-4 h-4"/> Reference Inventories</Link>
+             <div className="text-[10px] uppercase font-bold text-muted-foreground/60 mt-6 mb-1 px-2 tracking-wider">{t('menu_admin')}</div>
+             <Link to="/users" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><Users className="w-4 h-4"/> {t('users')}</Link>
+             <Link to="/inventories" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><Database className="w-4 h-4"/> {t('inventories')}</Link>
            </>
         )}
         
-        <div className="text-[10px] uppercase font-bold text-muted-foreground/60 mt-6 mb-1 px-2 tracking-wider">System</div>
-        <Link to="/settings" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><SettingsIcon className="w-4 h-4"/> Configuration</Link>
+        <div className="text-[10px] uppercase font-bold text-muted-foreground/60 mt-6 mb-1 px-2 tracking-wider">{t('menu_system')}</div>
+        <Link to="/settings" className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-muted hover:text-primary transition"><SettingsIcon className="w-4 h-4"/> {t('settings')}</Link>
+        
         <div className="mt-auto">
-          <Button variant="outline" className="w-full gap-2" onClick={() => { localStorage.removeItem("token"); localStorage.removeItem("role"); navigate("/"); }}><LogOut className="w-4 h-4"/> Logout</Button>
+          <Button variant="outline" className="w-full gap-2" onClick={() => { localStorage.removeItem("token"); localStorage.removeItem("role"); navigate("/"); }}><LogOut className="w-4 h-4"/> {t('logout')}</Button>
         </div>
       </aside>
       <main className="flex-1 p-8 overflow-auto print:p-0 print:overflow-visible">
@@ -237,6 +450,7 @@ const Layout = ({ children }) => {
 // Pages
 const Login = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
 
@@ -249,7 +463,7 @@ const Login = () => {
       localStorage.setItem("username", res.data.username || "");
       navigate("/dashboard");
     } catch (err) {
-      alert("Login failed");
+      alert(t('login_failed'));
     }
   };
 
@@ -258,13 +472,13 @@ const Login = () => {
       <Card className="w-full max-w-md p-6 space-y-6">
         <div className="text-center space-y-2">
           <div className="flex justify-center text-primary"><Key className="w-12 h-12" /></div>
-          <h1 className="text-2xl font-bold">Welcome to KeyTrack</h1>
-          <p className="text-muted-foreground">Sign in to manage your keys</p>
+          <h1 className="text-2xl font-bold">{t('login_title') || 'Welcome to KeyTrack'}</h1>
+          <p className="text-muted-foreground">{t('login_subtitle') || 'Sign in to manage your keys'}</p>
         </div>
         <form onSubmit={handleLogin} className="space-y-4">
-          <Input placeholder="Username" value={user} onChange={e=>setUser(e.target.value)} required />
-          <Input type="password" placeholder="Password" value={pass} onChange={e=>setPass(e.target.value)} required />
-          <Button className="w-full">Sign In</Button>
+          <Input placeholder={t('username') || 'Username'} value={user} onChange={e=>setUser(e.target.value)} required />
+          <Input type="password" placeholder={t('password') || 'Password'} value={pass} onChange={e=>setPass(e.target.value)} required />
+          <Button className="w-full">{t('signin') || 'Sign In'}</Button>
         </form>
       </Card>
     </div>
@@ -286,6 +500,7 @@ const Dashboard = () => {
   });
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { t } = useLanguage();
   
   useEffect(() => {
     setLoading(true);
@@ -304,10 +519,10 @@ const Dashboard = () => {
   const categoryData = Object.entries(data.category_stats || {}).map(([name, value]) => ({ name, value }));
 
   const statCards = [
-    { label: 'Total Assets', value: data.total_count, icon: <Database className="w-5 h-5" />, color: 'bg-blue-500', trend: '+4% vs last mo.' },
-    { label: 'Healthy & Active', value: data.active_count, icon: <CheckCircle2 className="w-5 h-5" />, color: 'bg-green-500', trend: '98% compliant' },
-    { label: 'Expiring Soon', value: data.expiring_soon_count, icon: <Clock className="w-5 h-5" />, color: 'bg-orange-500', trend: 'Next 30 days' },
-    { label: 'Critical / Expired', value: data.expired_count, icon: <AlertTriangle className="w-5 h-5" />, color: 'bg-red-500', trend: 'Needs attention' },
+    { label: t('total_assets'), value: data.total_count, icon: <Database className="w-5 h-5" />, color: 'bg-blue-500', trend: '+4% vs last mo.' },
+    { label: t('active'), value: data.active_count, icon: <CheckCircle2 className="w-5 h-5" />, color: 'bg-green-500', trend: '98% compliant' },
+    { label: t('expiring_soon'), value: data.expiring_soon_count, icon: <Clock className="w-5 h-5" />, color: 'bg-orange-500', trend: 'Next 30 days' },
+    { label: t('critical'), value: data.expired_count, icon: <AlertTriangle className="w-5 h-5" />, color: 'bg-red-500', trend: 'Needs attention' },
   ];
 
   if (loading) return (
@@ -373,7 +588,7 @@ const Dashboard = () => {
       <div className="print:hidden">
         <div className="flex justify-between items-end mb-8">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">System Overview</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight">{t('dashboard')}</h1>
             <p className="text-muted-foreground mt-1">Real-time status of your keys and certificates security posture.</p>
           </div>
           <div className="flex gap-3">
@@ -526,15 +741,201 @@ const Dashboard = () => {
   );
 };
 
-const NoData = () => (
-  <div className="flex flex-col justify-center items-center h-full opacity-30">
-    <TrendingUp className="w-8 h-8 mb-2" />
-    <p className="text-xs font-bold uppercase tracking-widest text-center">No trend data available</p>
-  </div>
-);
+const Analytics = () => {
+  const [keys, setKeys] = useState([]);
+  const [timeRange, setTimeRange] = useState('yearly'); // weekly | monthly | yearly
+  const [filterTeam, setFilterTeam] = useState('all');
+  const [filterCat, setFilterCat] = useState('all');
+  const { t } = useLanguage();
+
+  useEffect(() => {
+    axios.get(`${API_URL}/keys/`, { headers: { Authorization: localStorage.getItem("token") } })
+      .then(res => setKeys(res.data)).catch(console.error);
+  }, []);
+
+  // Derived filtered data
+  const filteredData = keys.filter(k => {
+    const teamMatch = filterTeam === 'all' || k.responsible_team === filterTeam;
+    const catMatch = filterCat === 'all' || k.category === filterCat;
+    return teamMatch && catMatch;
+  });
+
+  // Calculate Roadmap
+  const daysThreshold = timeRange === 'weekly' ? 7 : timeRange === 'monthly' ? 30 : 365;
+  const roadmapData = filteredData
+    .map(k => {
+      const days = Math.ceil((new Date(k.expiration_date) - new Date()) / (1000 * 60 * 60 * 24));
+      return { ...k, days };
+    })
+    .filter(k => k.days <= daysThreshold)
+    .sort((a, b) => a.days - b.days)
+    .slice(0, 10);
+
+  // Chart Data
+  const categoryStats = filteredData.reduce((acc, k) => {
+    acc[k.category] = (acc[k.category] || 0) + 1;
+    return acc;
+  }, {});
+  const pieData = Object.keys(categoryStats).map(name => ({ name, value: categoryStats[name] }));
+
+  const statusStats = filteredData.reduce((acc, k) => {
+    acc[k.status] = (acc[k.status] || 0) + 1;
+    return acc;
+  }, {});
+  const barData = Object.keys(statusStats).map(name => ({ name, count: statusStats[name] }));
+
+  const COLORS = ['#6366f1', '#a855f7', '#ec4899', '#f43f5e'];
+
+  const teams = [...new Set(keys.map(k => k.responsible_team).filter(Boolean))];
+
+  return (
+    <Layout>
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h1 className="text-3xl font-bold">{t('analytics')}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t('analytics_subtitle') || 'Interactive security posture and forecasting'}</p>
+        </div>
+        <div className="flex items-center gap-2 bg-muted/30 p-1 rounded-lg border">
+          {['weekly', 'monthly', 'yearly'].map((range) => (
+            <button
+              key={range}
+              onClick={() => setTimeRange(range)}
+              className={cn(
+                "px-3 py-1.5 rounded-md text-xs font-bold uppercase transition-all",
+                timeRange === range ? "bg-background text-primary shadow-sm scale-105" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t(range)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Filters Panel */}
+        <Card className="lg:col-span-3 p-4 flex flex-wrap gap-4 items-center bg-primary/5 border-primary/10">
+          <div className="flex items-center gap-2">
+            <Filter className="w-4 h-4 text-primary" />
+            <span className="text-sm font-bold uppercase text-primary/70">{t('quick_insights')}</span>
+          </div>
+          <select 
+            className="bg-card border rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary outline-none"
+            value={filterTeam}
+            onChange={e => setFilterTeam(e.target.value)}
+          >
+            <option value="all">{t('team_filter')}</option>
+            {teams.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <select 
+            className="bg-card border rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary outline-none"
+            value={filterCat}
+            onChange={e => setFilterCat(e.target.value)}
+          >
+            <option value="all">{t('cat_filter')}</option>
+            <option value="Key">Keys</option>
+            <option value="Certificate">Certificates</option>
+          </select>
+          <div className="h-4 w-px bg-primary/20 hidden md:block" />
+          <div className="flex gap-4">
+            <div className="flex flex-col">
+              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{t('filtered_assets')}</span>
+              <span className="text-sm font-black">{filteredData.length}</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{t('risk_factor')}</span>
+              <span className={cn("text-sm font-black", filteredData.filter(k => Math.ceil((new Date(k.expiration_date) - new Date()) / (1000 * 60 * 60 * 24)) < 30).length > 0 ? "text-orange-500" : "text-green-500")}>
+                {Math.min(100, Math.round((filteredData.filter(k => Math.ceil((new Date(k.expiration_date) - new Date()) / (1000 * 60 * 60 * 24)) < 30).length / (filteredData.length || 1)) * 100))}%
+              </span>
+            </div>
+          </div>
+        </Card>
+
+        {/* Roadmap */}
+        <Card className="lg:col-span-2 p-6 flex flex-col min-h-[400px]">
+          <h2 className="text-lg font-bold mb-6 flex items-center gap-2"><CalendarCheck className="w-5 h-5 text-primary" /> {t('roadmap')}</h2>
+          <div className="flex-1 space-y-4">
+            {roadmapData.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-muted-foreground opacity-50">
+                <Shield className="w-12 h-12 mb-2" />
+                <p className="text-sm font-bold uppercase tracking-widest">{t('no_expirations') || 'No expirations in this range'}</p>
+              </div>
+            ) : (
+              roadmapData.map(asset => (
+                <div key={asset.id} className="group">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className={cn("w-2 h-2 rounded-full", asset.days < 7 ? "bg-red-500 animate-pulse" : asset.days < 30 ? "bg-orange-500" : "bg-primary")} />
+                      <span className="text-sm font-bold truncate max-w-[200px]">{asset.name}</span>
+                    </div>
+                    <span className="text-xs font-black text-muted-foreground">{asset.days}d</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                    <div 
+                      className={cn("h-full transition-all duration-1000 group-hover:brightness-110", asset.days < 7 ? "bg-red-500" : asset.days < 30 ? "bg-orange-500" : "bg-primary")} 
+                      style={{ width: `${Math.min(100, (asset.days / daysThreshold) * 100)}%` }} 
+                    />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </Card>
+
+        {/* Distribution */}
+        <div className="space-y-6">
+          <Card className="p-6">
+            <h2 className="text-sm font-bold mb-4 uppercase tracking-widest text-muted-foreground/60">{t('category_dist')}</h2>
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={pieData} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
+                    {pieData.map((entry, index) => <Cell key={index} fill={COLORS[index % COLORS.length]} />)}
+                  </Pie>
+                  <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex justify-center gap-4 mt-2">
+              {pieData.map((d, i) => (
+                <div key={i} className="flex items-center gap-1.5">
+                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                  <span className="text-[10px] font-bold uppercase">{d.name}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <h2 className="text-sm font-bold mb-4 uppercase tracking-widest text-muted-foreground/60">{t('status_summary')}</h2>
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={barData}>
+                  <XAxis dataKey="name" hide />
+                  <Tooltip cursor={{ fill: 'rgba(99, 102, 241, 0.05)' }} contentStyle={{ borderRadius: '12px', border: 'none' }} />
+                  <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </Layout>
+  );
+};
+
+const NoData = () => {
+  const { t } = useLanguage();
+  return (
+    <div className="flex flex-col justify-center items-center h-full opacity-30">
+      <TrendingUp className="w-8 h-8 mb-2" />
+      <p className="text-xs font-bold uppercase tracking-widest text-center">{t('no_data')}</p>
+    </div>
+  );
+};
 
 
 const KeyDetailPopup = ({ data, onClose }) => {
+  const { lang, t } = useLanguage();
   if (!data) return null;
   const docs = data.document_paths ? data.document_paths.split(',').filter(Boolean) : [];
   const isExpired = new Date(data.expiration_date) < new Date();
@@ -569,7 +970,7 @@ const KeyDetailPopup = ({ data, onClose }) => {
         <div className="flex items-center gap-2">
           <Clock className={cn("w-4 h-4", urgencyColor)} />
           <span className="text-sm font-medium">
-            {isExpired ? 'Expired' : `Expires in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`}
+            {isExpired ? (lang === 'fr' ? 'Expiré' : 'Expired') : (lang === 'fr' ? `Expire dans ${daysLeft} jour${daysLeft !== 1 ? 's' : ''}` : `Expires in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`)}
           </span>
         </div>
         <span className={cn("text-sm font-bold", urgencyColor)}>
@@ -579,14 +980,14 @@ const KeyDetailPopup = ({ data, onClose }) => {
 
       {/* Technical details grid */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-        <InfoRow icon={<Layers className="w-3.5 h-3.5" />} label="Category" value={data.category} />
-        <InfoRow icon={<Cpu className="w-3.5 h-3.5" />} label="Algorithm" value={data.algorithm || 'N/A'} />
-        <InfoRow icon={<Tag className="w-3.5 h-3.5" />} label="Gen. Method" value={data.generation_method || 'N/A'} />
-        <InfoRow icon={<Globe className="w-3.5 h-3.5" />} label="Application" value={data.application || 'N/A'} />
-        <InfoRow icon={<Shield className="w-3.5 h-3.5" />} label="Responsible" value={data.responsible_team || 'N/A'} />
-        <InfoRow icon={<MapPin className="w-3.5 h-3.5" />} label="Location" value={data.deployment_location || 'N/A'} />
-        <InfoRow icon={<Calendar className="w-3.5 h-3.5" />} label="Created" value={data.creation_date ? new Date(data.creation_date).toLocaleDateString('fr-FR') : 'N/A'} />
-        {data.previous_key_id && <InfoRow icon={<Hash className="w-3.5 h-3.5" />} label="Previous Key" value={`#${data.previous_key_id}`} />}
+        <InfoRow icon={<Layers className="w-3.5 h-3.5" />} label={t('category')} value={data.category} />
+        <InfoRow icon={<Cpu className="w-3.5 h-3.5" />} label={t('algorithm_format').split('/')[0]} value={data.algorithm || 'N/A'} />
+        <InfoRow icon={<Tag className="w-3.5 h-3.5" />} label={t('select_method')} value={data.generation_method || 'N/A'} />
+        <InfoRow icon={<Globe className="w-3.5 h-3.5" />} label={t('application')} value={data.application || 'N/A'} />
+        <InfoRow icon={<Shield className="w-3.5 h-3.5" />} label={t('responsible_team') || 'Responsible'} value={data.responsible_team || 'N/A'} />
+        <InfoRow icon={<MapPin className="w-3.5 h-3.5" />} label={t('deployment_location') || 'Location'} value={data.deployment_location || 'N/A'} />
+        <InfoRow icon={<Calendar className="w-3.5 h-3.5" />} label={lang === 'fr' ? 'Créé le' : 'Created'} value={data.creation_date ? new Date(data.creation_date).toLocaleDateString('fr-FR') : 'N/A'} />
+        {data.previous_key_id && <InfoRow icon={<Hash className="w-3.5 h-3.5" />} label={lang === 'fr' ? 'Clé Précédente' : 'Previous Key'} value={`#${data.previous_key_id}`} />}
       </div>
 
       {/* Associations */}
@@ -665,6 +1066,7 @@ const InfoRow = ({ icon, label, value }) => (
 );
 
 const KeyList = () => {
+  const { t } = useLanguage();
   const [keys, setKeys] = useState([]);
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -783,7 +1185,7 @@ const KeyList = () => {
     <Layout>
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-3xl font-bold">All Assets</h1>
+          <h1 className="text-3xl font-bold">{t('all_assets')}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {keys.length} asset{keys.length !== 1 ? 's' : ''} total
             {activeFiltersCount > 0 && ` · ${sortedKeys.length} shown`}
@@ -792,10 +1194,10 @@ const KeyList = () => {
         {(localStorage.getItem("role") === "admin" || localStorage.getItem("role") === "manager") && (
            <div className="flex gap-3">
               <Button onClick={() => { setModalCategory('Certificate'); setIsModalOpen(true); }} variant="outline" className="gap-2">
-                <FileText className="w-4 h-4"/> Add Certificate
+                <FileText className="w-4 h-4"/> {t('add_cert')}
               </Button>
               <Button onClick={() => { setModalCategory('Key'); setIsModalOpen(true); }} className="gap-2">
-                <Key className="w-4 h-4"/> Add Key
+                <Key className="w-4 h-4"/> {t('add_key')}
               </Button>
            </div>
         )}
@@ -804,19 +1206,19 @@ const KeyList = () => {
       {/* Stats bar */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
         <button onClick={() => { setFilterStatus('Active'); setFilterUrgency('all'); }} className={cn("text-left p-3 rounded-lg border transition-all hover:shadow-sm", filterStatus === 'Active' && filterUrgency === 'all' ? "ring-2 ring-green-500/50 border-green-500/30 bg-green-500/5" : "bg-card")}>
-          <div className="text-[10px] uppercase font-bold text-muted-foreground/60 tracking-wider">Active</div>
+          <div className="text-[10px] uppercase font-bold text-muted-foreground/60 tracking-wider">{t('active')}</div>
           <div className="text-2xl font-bold text-green-600">{totalActive}</div>
         </button>
         <button onClick={() => { setFilterStatus('Archived'); setFilterUrgency('all'); }} className={cn("text-left p-3 rounded-lg border transition-all hover:shadow-sm", filterStatus === 'Archived' ? "ring-2 ring-gray-500/50 border-gray-500/30 bg-gray-500/5" : "bg-card")}>
-          <div className="text-[10px] uppercase font-bold text-muted-foreground/60 tracking-wider">Archived</div>
+          <div className="text-[10px] uppercase font-bold text-muted-foreground/60 tracking-wider">{t('archived')}</div>
           <div className="text-2xl font-bold text-gray-500">{totalArchived}</div>
         </button>
         <button onClick={() => { setFilterUrgency('expired'); setFilterStatus('all'); }} className={cn("text-left p-3 rounded-lg border transition-all hover:shadow-sm", filterUrgency === 'expired' ? "ring-2 ring-red-500/50 border-red-500/30 bg-red-500/5" : "bg-card")}>
-          <div className="text-[10px] uppercase font-bold text-muted-foreground/60 tracking-wider">Expired</div>
+          <div className="text-[10px] uppercase font-bold text-muted-foreground/60 tracking-wider">{t('expired')}</div>
           <div className="text-2xl font-bold text-red-500">{totalExpired}</div>
         </button>
         <button onClick={() => { setFilterUrgency('critical'); setFilterStatus('all'); }} className={cn("text-left p-3 rounded-lg border transition-all hover:shadow-sm", filterUrgency === 'critical' ? "ring-2 ring-orange-500/50 border-orange-500/30 bg-orange-500/5" : "bg-card")}>
-          <div className="text-[10px] uppercase font-bold text-muted-foreground/60 tracking-wider">Critical (≤7d)</div>
+          <div className="text-[10px] uppercase font-bold text-muted-foreground/60 tracking-wider">{t('critical')}</div>
           <div className="text-2xl font-bold text-orange-500">{totalCritical}</div>
         </button>
       </div>
@@ -826,7 +1228,7 @@ const KeyList = () => {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
-            placeholder="Search name, entity, app, team..." 
+            placeholder={t('search_placeholder') || 'Search...'} 
             value={search} 
             onChange={e => setSearch(e.target.value)} 
             className="pl-9 bg-card"
@@ -887,13 +1289,13 @@ const KeyList = () => {
             onClick={() => { setSearch(''); setFilterCategory('all'); setFilterStatus('all'); setFilterSubtype('all'); setFilterUrgency('all'); }}
             className="h-10 px-3 rounded-md border text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors flex items-center gap-1.5"
           >
-            <X className="w-3.5 h-3.5" /> Clear filters ({activeFiltersCount})
+            <X className="w-3.5 h-3.5" /> {t('clear_filters_count')} ({activeFiltersCount})
           </button>
         )}
       </div>
 
       {/* Add modal */}
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={modalCategory === 'Certificate' ? "Add New Certificate" : "Add New Key"}>
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={modalCategory === 'Certificate' ? "Add New Certificate" : "Add New Key"} maxWidth="max-w-4xl">
          <KeyFormFields 
            category={modalCategory} 
            onSuccess={() => {
@@ -920,19 +1322,19 @@ const KeyList = () => {
         {sortedKeys.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
             <Search className="w-10 h-10 mb-3 opacity-30" />
-            <p className="text-sm font-medium">No assets match your filters</p>
-            <p className="text-xs mt-1">Try adjusting your search or filters</p>
+            <p className="text-sm font-medium">{t('no_assets_match')}</p>
+            <p className="text-xs mt-1">{t('try_adjusting')}</p>
           </div>
         ) : (
         <table className="w-full text-sm text-left">
           <thead className="bg-muted text-muted-foreground text-xs uppercase tracking-wider">
             <tr>
-              <SortHeader field="name">Name</SortHeader>
-              <SortHeader field="category">Type</SortHeader>
-              <th className="px-4 py-3">Entities</th>
-              <SortHeader field="status">Status</SortHeader>
-              <SortHeader field="expiration_date">Expiration</SortHeader>
-              <th className="px-4 py-3 w-20">Action</th>
+              <SortHeader field="name">{t('name') || 'Name'}</SortHeader>
+              <SortHeader field="category">{t('category') || 'Type'}</SortHeader>
+              <th className="px-4 py-3">{t('entities') || 'Entities'}</th>
+              <SortHeader field="status">{t('status') || 'Status'}</SortHeader>
+              <SortHeader field="expiration_date">{t('expiration') || 'Expiration'}</SortHeader>
+              <th className="px-4 py-3 w-20">{t('action') || 'Action'}</th>
             </tr>
           </thead>
           <tbody>
@@ -977,7 +1379,7 @@ const KeyList = () => {
                 </td>
                 <td className="px-4 py-3">
                   <button onClick={(e) => { e.stopPropagation(); openDetail(k.id); }} className="inline-flex items-center gap-1 text-primary hover:text-primary/80 transition font-medium text-sm">
-                    <Eye className="w-3.5 h-3.5" /> View
+                    <Eye className="w-3.5 h-3.5" /> {t('view')}
                   </button>
                 </td>
               </tr>
@@ -1003,6 +1405,7 @@ const KeyList = () => {
 const RENEWAL_TEMPLATES = {
   'Key_Private': '<h4>Private Key Renewal (Internal Generation)</h4><p><strong>SECURITY: Never share the .key file!</strong></p><p>1. Generate a new private key and Certificate Signing Request (CSR):<br><code>openssl req -new -newkey rsa:4096 -nodes -keyout private.key -out request.csr</code></p><p>2. Submit the <b>request.csr</b> to your Certificate Authority.</p><p>3. Once signed, deploy the new certificate and archive the old key safely.</p>',
   'Key_Public': '<h4>Public Key Update (External Provider)</h4><p>1. Retrieve the new public key from the external partner/vendor securely.</p><p>2. Verify the key fingerprint matches the one provided via out-of-band channel:<br><code>ssh-keygen -l -f partner_key.pub</code></p><p>3. Append the new key to the <code>~/.ssh/authorized_keys</code> file or import it into your Application Truststore.</p><p>4. Remove the expired old public key only after successful testing.</p>',
+  'Key_Symmetric': '<h4>Symmetric Key Rotation (AES/ChaCha)</h4><p>1. Generate a new high-entropy master key:<br><code>openssl rand -base64 32 > new_secret.key</code></p><p>2. Configure the application to use the new key for <b>encryption</b> while keeping the old key for <b>decryption</b> of existing data (Grace Period).</p><p>3. Once background re-encryption is complete, decommission the old key.</p>',
   'Certificate_Root CA': '<h4>Root CA Management (CRITICAL)</h4><p><strong>Warning:</strong> Root CA renewal impacts the entire infrastructure trust chain.</p><p>1. Perform a Key Ceremony with at least 2 witnesses and HSM air-gapped.</p><p>2. Generate a new Self-Signed Root.</p><p>3. Broadcast the new Root to all client machines/truststores via GPO, MDM or Configuration Management.</p>',
   'Certificate_Intermediate CA': '<h4>Intermediate CA Renewal</h4><p>1. Generate CSR on the Issuing server (Sub-CA).<br>2. Submit CSR to the Root CA for signing.</p><p>3. Re-publish the Certificate Revocation List (CRL) and Authority Information Access (AIA) pointers to ensure client validation doesn\'t break.</p>',
   'Certificate_End-entity': '<h4>Standard App/Web Certificate Renewal</h4><p>1. Generate a CSR on the target server or via Portal.</p><p>2. Have it signed by the Intermediate CA.</p><p>3. Install the resulting certificate along with the full Intermediate Chain.</p>',
@@ -1010,6 +1413,7 @@ const RENEWAL_TEMPLATES = {
 };
 
 const KeyFormFields = ({ category, onSuccess }) => {
+  const { lang, t } = useLanguage();
   const [formData, setFormData] = useState({ name: '', application: '', responsible_team: '', deployment_location: '', generation_method: '', algorithm: '', expiration_date: '', renewal_procedure: '', category: category, subtype: '' });
   const [teams, setTeams] = useState([]);
   const [options, setOptions] = useState({ entities: [], applications: [], locations: [] });
@@ -1164,212 +1568,218 @@ const KeyFormFields = ({ category, onSuccess }) => {
           )}
           <div className="space-y-1">
              <div className="text-sm font-bold">
-               {uploadStatus === 'success' ? 'Analysis Complete' : `Import existing ${category}`}
+               {uploadStatus === 'success' ? 'Analysis Complete' : `${t('parse')} ${category} ${t('metadata')}`}
              </div>
              <div className="text-xs text-muted-foreground">
-               Drop a .pub, .crt, .pem file to parse metadata automatically
+               {t('parse_metadata_info')}
              </div>
           </div>
           <input type="file" className="hidden" onChange={handleUpload} />
         </label>
       </div>
 
-      <div className="space-y-4">
-        <div className="space-y-3">
-          <label className="text-[10px] uppercase font-bold text-muted-foreground/60 block tracking-widest pl-1">Primary Identification</label>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Input placeholder="Descriptive Name" value={formData.name} onChange={e => { const val = e.target.value; setFormData(prev => ({ ...prev, name: val })); }} required/>
-            <select 
-              className="rounded-md border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary w-full"
-              value={formData.generation_method}
-              onChange={e => { const val = e.target.value; setFormData(prev => ({ ...prev, generation_method: val })); }}
-              required
-            >
-              <option value="" disabled hidden>Select Method</option>
-              <option value="Generated">Generated</option>
-              <option value="Imported">Imported</option>
-              <option value="Third Party">Third Party</option>
-            </select>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {category === 'Key' ? (
-               ['Private', 'Public'].map(st => (
-                 <Button 
-                   key={st}
-                   type="button" 
-                   variant={formData.subtype === st ? 'default' : 'outline'}
-                   size="sm"
-                   className="h-9 px-4 text-xs font-bold uppercase tracking-wider flex-1 md:flex-none"
-                   onClick={() => handleSubtypeChange(st)}
-                 >
-                   {st} Key
-                 </Button>
-               ))
-            ) : (
-               ['End-entity', 'Intermediate CA', 'Root CA', 'Self-signed'].map(st => (
-                 <Button 
-                   key={st}
-                   type="button" 
-                   variant={formData.subtype === st ? 'default' : 'outline'}
-                   size="sm"
-                   className="h-9 px-3 text-[10px] font-bold uppercase tracking-wider flex-1 md:flex-none"
-                   onClick={() => handleSubtypeChange(st)}
-                 >
-                   {st}
-                 </Button>
-               ))
-            )}
+      {category === 'Key' && (
+        <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-start gap-3 mb-2">
+          <Shield className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />
+          <div className="text-[10px] text-blue-700 leading-relaxed italic">
+            {t('security_notice')}
           </div>
         </div>
+      )}
 
-        <div>
-          <label className="text-[10px] uppercase font-bold text-muted-foreground/60 mb-2 block tracking-widest pl-1">Technical Specifications</label>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <select 
-              className="rounded-md border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              value={formData.algorithm}
-              onChange={e => { const val = e.target.value; setFormData(prev => ({ ...prev, algorithm: val })); }}
-              required
-            >
-              <option value="" disabled hidden>Algorithm/Format</option>
-              <optgroup label="Asymmetric Keys">
-                <option value="RSA-2048">RSA-2048</option>
-                <option value="RSA-4096">RSA-4096</option>
-                <option value="Ed25519">Ed25519</option>
-                <option value="ECDSA-P256">ECDSA P-256</option>
-                <option value="ECDSA-P384">ECDSA P-384</option>
-              </optgroup>
-              <optgroup label="Certificates">
-                <option value="X509v3 (SHA256)">X509v3 (SHA256)</option>
-                <option value="X509v3 (SHA512)">X509v3 (SHA512)</option>
-                <option value="P12/PFX">P12/PFX Container</option>
-              </optgroup>
-              <option value="Other">Other (Custom)</option>
-            </select>
-            
-            <div className="flex flex-col gap-1">
-              <Input type="date" className="h-9" value={formData.expiration_date} onChange={e=>setFormData({...formData, expiration_date: e.target.value})} required/>
-              <div className="flex gap-1">
-                 <Button type="button" variant="ghost" className="h-5 px-1 text-[10px] flex-1 hover:bg-muted" onClick={()=>setFormData({...formData, expiration_date: getFutureDate(3)})}>+3m</Button>
-                 <Button type="button" variant="ghost" className="h-5 px-1 text-[10px] flex-1 hover:bg-muted" onClick={()=>setFormData({...formData, expiration_date: getFutureDate(12)})}>+1y</Button>
-                 <Button type="button" variant="ghost" className="h-5 px-1 text-[10px] flex-1 hover:bg-muted" onClick={()=>setFormData({...formData, expiration_date: getFutureDate(24)})}>+2y</Button>
+      <div className="max-h-[60vh] overflow-y-auto pr-2 -mr-2 space-y-6 px-1">
+        <div className="space-y-4">
+          <div className="space-y-3">
+            <label className="text-[10px] uppercase font-bold text-muted-foreground/60 block tracking-widest pl-1">{t('primary_id')}</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <Input placeholder={t('descriptive_name')} value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} required/>
+              <select 
+                className="rounded-md border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary w-full"
+                value={formData.generation_method}
+                onChange={e => setFormData({ ...formData, generation_method: e.target.value })}
+                required
+              >
+                <option value="" disabled hidden>{t('select_method')}</option>
+                <option value="Generated">{lang === 'fr' ? 'Générée' : 'Generated'}</option>
+                <option value="Imported">{lang === 'fr' ? 'Importée' : 'Imported'}</option>
+                <option value="Third Party">{lang === 'fr' ? 'Tierce Partie' : 'Third Party'}</option>
+              </select>
+              <div className="flex flex-col gap-1">
+                <Input type="date" className="h-10" value={formData.expiration_date} onChange={e=>setFormData({...formData, expiration_date: e.target.value})} required/>
+                <div className="flex gap-1">
+                   <Button type="button" variant="ghost" className="h-5 px-1 text-[10px] flex-1 hover:bg-muted" onClick={(e)=>{ e.preventDefault(); setFormData({...formData, expiration_date: getFutureDate(3)}); }}>+3m</Button>
+                   <Button type="button" variant="ghost" className="h-5 px-1 text-[10px] flex-1 hover:bg-muted" onClick={(e)=>{ e.preventDefault(); setFormData({...formData, expiration_date: getFutureDate(12)}); }}>+1y</Button>
+                   <Button type="button" variant="ghost" className="h-5 px-1 text-[10px] flex-1 hover:bg-muted" onClick={(e)=>{ e.preventDefault(); setFormData({...formData, expiration_date: getFutureDate(24)}); }}>+2y</Button>
+                </div>
               </div>
             </div>
+            
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {category === 'Key' ? (
+                 ['Private', 'Public', 'Symmetric'].map(st => (
+                   <Button 
+                     key={st}
+                     type="button" 
+                     variant={formData.subtype === st ? 'default' : 'outline'}
+                     size="sm"
+                     className="h-9 px-4 text-xs font-bold uppercase tracking-wider"
+                     onClick={(e) => { e.preventDefault(); handleSubtypeChange(st); }}
+                   >
+                     {st} {lang === 'fr' ? 'Clé' : 'Key'}
+                   </Button>
+                 ))
+              ) : (
+                 ['End-entity', 'Intermediate CA', 'Root CA', 'Self-signed'].map(st => (
+                   <Button 
+                     key={st}
+                     type="button" 
+                     variant={formData.subtype === st ? 'default' : 'outline'}
+                     size="sm"
+                     className="h-9 px-3 text-[10px] font-bold uppercase tracking-wider"
+                     onClick={(e) => { e.preventDefault(); handleSubtypeChange(st); }}
+                   >
+                     {st}
+                   </Button>
+                 ))
+              )}
+            </div>
           </div>
-        </div>
 
-        <div>
-           <label className="text-[10px] uppercase font-bold text-muted-foreground/60 mb-2 block tracking-widest pl-1">Organizational Context</label>
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <SearchableSelect options={options.applications} placeholder="Application" value={formData.application} onChange={val => setFormData({...formData, application: val})} required />
-           </div>
+          <div className="space-y-3">
+            <label className="text-[10px] uppercase font-bold text-muted-foreground/60 block tracking-widest pl-1">{t('tech_specs')}</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select 
+                className="rounded-md border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary w-full"
+                value={formData.algorithm}
+                onChange={e => setFormData({ ...formData, algorithm: e.target.value })}
+                required
+              >
+                <option value="" disabled hidden>{t('algorithm_format')}</option>
+                <optgroup label="Asymmetric Keys">
+                  <option value="RSA-2048">RSA-2048</option>
+                  <option value="RSA-4096">RSA-4096</option>
+                  <option value="Ed25519">Ed25519</option>
+                  <option value="ECDSA-P256">ECDSA P-256</option>
+                  <option value="ECDSA-P384">ECDSA P-384</option>
+                </optgroup>
+                <optgroup label="Symmetric Keys">
+                  <option value="AES-128-GCM">AES-128 GCM</option>
+                  <option value="AES-256-GCM">AES-256 GCM</option>
+                  <option value="AES-256-CBC">AES-256 CBC</option>
+                  <option value="ChaCha20-Poly1305">ChaCha20-Poly1305</option>
+                </optgroup>
+                <optgroup label="Certificates">
+                  <option value="X509v3 (SHA256)">X509v3 (SHA256)</option>
+                  <option value="X509v3 (SHA512)">X509v3 (SHA512)</option>
+                  <option value="P12/PFX">P12/PFX Container</option>
+                </optgroup>
+                <option value="Other">Other (Custom)</option>
+              </select>
+            </div>
+          </div>
 
-           <div className="mt-4 space-y-3">
-              <div className="flex justify-between items-center bg-muted/30 p-2 rounded-t-md border border-b-0">
-                <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest pl-1">Impacted Entities & Specific Roles</label>
-                <Button type="button" variant="outline" size="sm" className="h-6 text-[10px] uppercase font-bold" onClick={() => setAssociations([...associations, { entity: '', role: 'Impacted' }])}>
-                  <Plus className="w-3 h-3 mr-1" /> Add Association
-                </Button>
-              </div>
-              <div className="space-y-2 border p-3 rounded-b-md bg-card/50">
-                {associations.map((assoc, idx) => (
-                  <div key={idx} className="flex gap-2 items-center">
-                    <div className="flex-1">
-                      <SearchableSelect 
-                        options={options.entities} 
-                        placeholder="Select Entity..." 
-                        value={assoc.entity} 
-                        onChange={val => {
+          <div className="space-y-3">
+             <label className="text-[10px] uppercase font-bold text-muted-foreground/60 block tracking-widest pl-1">{t('org_context')}</label>
+             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <SearchableSelect options={options.applications} placeholder={t('application')} value={formData.application} onChange={val => setFormData({...formData, application: val})} required />
+                <SearchableSelect options={teams.map(t => t.name)} placeholder={lang === 'fr' ? 'Équipe Responsable' : 'Responsible Team'} value={formData.responsible_team} onChange={val => setFormData({...formData, responsible_team: val})} required />
+                <SearchableSelect options={options.locations} placeholder={lang === 'fr' ? 'Lieu de Déploiement' : 'Deployment Location'} value={formData.deployment_location} onChange={val => setFormData({...formData, deployment_location: val})} required />
+             </div>
+
+             <div className="mt-4 space-y-3">
+                <div className="flex justify-between items-center bg-muted/30 p-2 rounded-t-md border border-b-0">
+                  <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest pl-1">{t('impacted_entities')}</label>
+                  <Button type="button" variant="outline" size="sm" className="h-6 text-[10px] uppercase font-bold" onClick={(e) => { e.preventDefault(); setAssociations([...associations, { entity: '', role: 'Impacted' }]); }}>
+                    <Plus className="w-3 h-3 mr-1" /> {t('add_association')}
+                  </Button>
+                </div>
+                <div className="space-y-2 border p-3 rounded-b-md bg-card/50">
+                  {associations.map((assoc, idx) => (
+                    <div key={idx} className="flex gap-2 items-center">
+                      <div className="flex-1">
+                        <SearchableSelect 
+                          options={options.entities} 
+                          placeholder={t('select_entity')} 
+                          value={assoc.entity} 
+                          onChange={val => {
+                            const newAssoc = [...associations];
+                            newAssoc[idx].entity = typeof val === 'string' ? val : val.value;
+                            setAssociations(newAssoc);
+                          }}
+                        />
+                      </div>
+                      <select 
+                        className="rounded-md border bg-card px-2 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary w-32"
+                        value={assoc.role}
+                        onChange={e => {
                           const newAssoc = [...associations];
-                          newAssoc[idx].entity = typeof val === 'string' ? val : val.value;
+                          newAssoc[idx].role = e.target.value;
                           setAssociations(newAssoc);
                         }}
-                      />
-                    </div>
-                    <select 
-                      className="rounded-md border bg-card px-2 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary w-32"
-                      value={assoc.role}
-                      onChange={e => {
-                        const newAssoc = [...associations];
-                        newAssoc[idx].role = e.target.value;
-                        setAssociations(newAssoc);
-                      }}
-                    >
-                      <option value="Impacted">Impacted</option>
-                      <option value="Responsible">Responsible</option>
-                      <option value="Provider">Provider</option>
-                      <option value="Signer">Signer</option>
-                      <option value="Auditor">Auditor</option>
-                    </select>
-                    <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10" onClick={() => setAssociations(associations.filter((_, i) => i !== idx))}>
-                      <Plus className="w-4 h-4 rotate-45" />
-                    </Button>
-                  </div>
-                ))}
-                {associations.length === 0 && <p className="text-[10px] text-muted-foreground italic pl-1 text-center py-2">No additional entities associated. Use the button above to add impacted clients or partners.</p>}
-              </div>
-           </div>
-
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
-            <SearchableSelect options={teams.map(t => t.name)} placeholder="Responsible Team" value={formData.responsible_team} onChange={val => setFormData({...formData, responsible_team: val})} />
-            <SearchableSelect options={options.locations} placeholder="Deployment Location" value={formData.deployment_location} onChange={val => setFormData({...formData, deployment_location: val})} />
-           </div>
-        </div>
-        <div className="pt-2">
-           <label className="text-[10px] uppercase font-bold text-muted-foreground/60 mb-2 block tracking-widest pl-1">Renewal Instructions</label>
-           <div className="rounded-md border focus-within:ring-2 focus-within:ring-primary overflow-hidden">
-             <ReactQuill theme="snow" value={formData.renewal_procedure} onChange={(val) => setFormData({...formData, renewal_procedure: val})} className="border-none" />
-           </div>
-        </div>
-
-        <div className="pt-2">
-           <label className="text-[10px] uppercase font-bold text-muted-foreground/60 mb-2 block tracking-widest pl-1">Documents & Attachments</label>
-           <div className="border border-dashed rounded-lg p-4 bg-muted/20">
-              <input 
-                type="file" 
-                id="doc-upload-create" 
-                className="hidden" 
-                multiple 
-                onChange={e => setTempFiles([...tempFiles, ...Array.from(e.target.files)])} 
-              />
-              <div className="flex flex-wrap gap-2 mb-3">
-                 {tempFiles.map((f, i) => (
-                   <div key={i} className="flex items-center gap-2 bg-card border px-3 py-1.5 rounded-md text-xs font-medium shadow-sm group">
-                      <FileText className="w-3.5 h-3.5 text-primary" />
-                      <span className="truncate max-w-[150px] text-[11px]">{f.name}</span>
-                      <button 
-                        type="button"
-                        onClick={() => setTempFiles(tempFiles.filter((_, idx) => idx !== i))}
-                        className="text-muted-foreground hover:text-destructive"
                       >
-                        <Plus className="w-3.5 h-3.5 rotate-45" />
-                      </button>
-                   </div>
-                 ))}
-                 <label htmlFor="doc-upload-create" className="flex items-center gap-2 bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-md text-[11px] font-bold text-primary cursor-pointer hover:bg-primary/20 transition-colors">
-                    <PlusCircle className="w-3.5 h-3.5" /> Attach File
-                 </label>
-              </div>
-              <p className="text-[10px] text-muted-foreground pl-1">Attach procedure PDFs, screenshots of configuration, or external certificates (Max 10MB).</p>
-           </div>
+                        <option value="Impacted">Impacted</option>
+                        <option value="Responsible">Responsible</option>
+                        <option value="Provider">Provider</option>
+                        <option value="Signer">Signer</option>
+                        <option value="Auditor">Auditor</option>
+                      </select>
+                      <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10" onClick={(e) => { e.preventDefault(); setAssociations(associations.filter((_, i) => i !== idx)); }}>
+                        <Plus className="w-4 h-4 rotate-45" />
+                      </Button>
+                    </div>
+                  ))}
+                  {associations.length === 0 && <p className="text-[10px] text-muted-foreground italic pl-1 text-center py-2">No additional entities associated.</p>}
+                </div>
+             </div>
+          </div>
+
+          <div className="space-y-3">
+             <label className="text-[10px] uppercase font-bold text-muted-foreground/60 block tracking-widest pl-1">{lang === 'fr' ? 'Procédure de Renouvellement' : 'Renewal Procedure'}</label>
+             <div className="rounded-md border focus-within:ring-2 focus-within:ring-primary overflow-hidden bg-card">
+               <ReactQuill theme="snow" value={formData.renewal_procedure} onChange={(val) => setFormData({...formData, renewal_procedure: val})} className="border-none" />
+             </div>
+          </div>
+
+          <div className="space-y-3">
+             <label className="text-[10px] uppercase font-bold text-muted-foreground/60 block tracking-widest pl-1">{t('attach_file')}</label>
+             <div className="border border-dashed rounded-lg p-4 bg-muted/20">
+                <input type="file" id="doc-upload-create" className="hidden" multiple onChange={e => setTempFiles([...tempFiles, ...Array.from(e.target.files)])} />
+                <div className="flex flex-wrap gap-2 mb-3">
+                   {tempFiles.map((f, i) => (
+                     <div key={i} className="flex items-center gap-2 bg-card border px-3 py-1.5 rounded-md text-xs font-medium shadow-sm group">
+                        <FileText className="w-3.5 h-3.5 text-primary" />
+                        <span className="truncate max-w-[150px] text-[11px]">{f.name}</span>
+                        <button type="button" onClick={() => setTempFiles(tempFiles.filter((_, idx) => idx !== i))} className="text-muted-foreground hover:text-destructive">
+                          <Plus className="w-3.5 h-3.5 rotate-45" />
+                        </button>
+                     </div>
+                   ))}
+                   <label htmlFor="doc-upload-create" className="flex items-center gap-2 bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-md text-[11px] font-bold text-primary cursor-pointer hover:bg-primary/20 transition-colors">
+                      <PlusCircle className="w-3.5 h-3.5" /> {t('attach_file')}
+                   </label>
+                </div>
+                <p className="text-[10px] text-muted-foreground pl-1">{t('attach_file_info')}</p>
+             </div>
+          </div>
         </div>
       </div>
 
-      <Button type="submit" className="w-full mt-2 h-11 text-lg font-bold">Register {category}</Button>
+      <div className="flex gap-3 pt-4 border-t sticky bottom-0 bg-card">
+         <Button type="button" variant="outline" className="flex-1" onClick={onSuccess}>{t('cancel')}</Button>
+         <Button type="submit" className="flex-1" disabled={uploadStatus === 'loading'}>{t('register')}</Button>
+      </div>
 
-      <Modal isOpen={suggestionModal.open} onClose={() => setSuggestionModal({ ...suggestionModal, open: false })} title="Import application entities?">
+      <Modal isOpen={suggestionModal.open} onClose={() => setSuggestionModal({ ...suggestionModal, open: false })} title={t('import_app_entities')}>
          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">The application <b>{suggestionModal.appName}</b> is used by <b>{suggestionModal.entities.length}</b> entities. Do you want to add them as impacted by this asset?</p>
+            <p className="text-sm text-muted-foreground" dangerouslySetInnerHTML={{ __html: t('impacted_description').replace('{appName}', suggestionModal.appName).replace('{count}', suggestionModal.entities.length) }} />
             <div className="max-h-32 overflow-y-auto border rounded-md p-2 bg-muted/20">
                {suggestionModal.entities.map(e => (
                  <div key={e} className="text-xs font-medium py-1 border-b last:border-0">{e}</div>
                ))}
             </div>
-            <div className="flex gap-3 pt-2">
-               <Button type="button" variant="ghost" onClick={() => setSuggestionModal({ ...suggestionModal, open: false })} className="flex-1">Skip</Button>
-               <Button type="button" onClick={handleAcceptSuggestion} className="flex-1">Import All</Button>
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+               <Button type="button" variant="ghost" onClick={() => setSuggestionModal({ ...suggestionModal, open: false })} className="flex-1">{t('skip')}</Button>
+               <Button type="button" onClick={handleAcceptSuggestion} className="flex-1">{t('import_all')}</Button>
             </div>
          </div>
       </Modal>
@@ -1379,9 +1789,10 @@ const KeyFormFields = ({ category, onSuccess }) => {
 
 const KeyForm = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   return (
     <Layout>
-      <h1 className="text-3xl font-bold mb-6">Add New Key/Certificate</h1>
+      <h1 className="text-3xl font-bold mb-6">{t('add_new')}</h1>
       <Card className="p-6 max-w-2xl">
         <KeyFormFields category="Key" onSuccess={() => navigate('/keys')} />
       </Card>
@@ -1392,6 +1803,7 @@ const KeyForm = () => {
 const KeyDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [data, setData] = useState(null);
   const [notes, setNotes] = useState("");
   const [isEditing, setIsEditing] = useState(false);
@@ -1460,7 +1872,7 @@ const KeyDetails = () => {
     } catch(err) { toast('Upload failed', 'error'); }
   };
 
-  if(!data) return <Layout>Loading...</Layout>;
+  if(!data) return <Layout>{t('loading')}</Layout>;
 
   const docs = data.document_paths ? data.document_paths.split(',') : [];
 
@@ -1468,7 +1880,7 @@ const KeyDetails = () => {
     <Layout>
       <div className="mb-4">
         <Link to="/keys" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="w-4 h-4" /> Back to All Assets
+          <ArrowLeft className="w-4 h-4" /> {t('back_to_assets')}
         </Link>
       </div>
       <div className="flex justify-between items-center mb-6">
@@ -1489,11 +1901,11 @@ const KeyDetails = () => {
         <div className="flex gap-2">
            {canEdit && (
              !isEditing ? 
-                <Button onClick={() => setIsEditing(true)} variant="outline" className="gap-2"><Pencil className="w-3.5 h-3.5" /> Edit</Button> :
-                <Button onClick={handleSaveAllFields} className="bg-green-600 hover:bg-green-700 gap-2"><Check className="w-4 h-4" /> Save Changes</Button>
+                <Button onClick={() => setIsEditing(true)} variant="outline" className="gap-2"><Pencil className="w-3.5 h-3.5" /> {t('edit')}</Button> :
+                <Button onClick={handleSaveAllFields} className="bg-green-600 hover:bg-green-700 gap-2"><Check className="w-4 h-4" /> {t('save_changes')}</Button>
            )}
-           {isEditing && <Button onClick={() => { setIsEditing(false); setEditData(data); }} variant="outline">Cancel</Button>}
-           {data.status === 'Active' && canEdit && !isEditing && <Button onClick={openRenewModal} className="gap-2"><RefreshCw className="w-4 h-4"/> Renew</Button>}
+           {isEditing && <Button onClick={() => { setIsEditing(false); setEditData(data); }} variant="outline">{t('cancel')}</Button>}
+           {data.status === 'Active' && canEdit && !isEditing && <Button onClick={openRenewModal} className="gap-2"><RefreshCw className="w-4 h-4"/> {t('renew')}</Button>}
         </div>
       </div>
 
@@ -1673,6 +2085,7 @@ const KeyDetails = () => {
 };
 
 const ReportPage = () => {
+  const { t } = useLanguage();
   const [keys, setKeys] = useState([]);
   const [selectedEntity, setSelectedEntity] = useState('');
   const [filterType, setFilterType] = useState('all');
@@ -1828,6 +2241,7 @@ const ReportPage = () => {
 const TeamDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [data, setData] = useState(null);
 
   useEffect(() => {
@@ -1904,6 +2318,7 @@ const TeamDetails = () => {
 
 const UsersPage = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [users, setUsers] = useState([]);
   const [teams, setTeams] = useState([]);
   const [newUser, setNewUser] = useState({ username: '', password: '', role: 'user', team_id: '' });
@@ -2148,6 +2563,7 @@ const UsersPage = () => {
 
 const InventoriesPage = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [metaOptions, setMetaOptions] = useState([]);
   const [newMeta, setNewMeta] = useState({ type: 'client', value: '', entity_type: 'Client' });
   const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
@@ -2489,6 +2905,7 @@ const InventoriesPage = () => {
 };
 
 const SettingsPage = () => {
+  const { t } = useLanguage();
   const [passForm, setPassForm] = useState({ current: '', new_pass: '', confirm: '' });
 
   const handlePasswordChange = async (e) => {
@@ -2523,19 +2940,22 @@ const SettingsPage = () => {
 
 export default function App() {
   return (
-    <ToastProvider>
-      <Routes>
-        <Route path="/" element={<Login />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/keys" element={<KeyList />} />
-        <Route path="/keys/new" element={<KeyForm />} />
-        <Route path="/keys/:id" element={<KeyDetails />} />
-        <Route path="/reports" element={<ReportPage />} />
-        <Route path="/users" element={<UsersPage />} />
-        <Route path="/teams/:id" element={<TeamDetails />} />
-        <Route path="/inventories" element={<InventoriesPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-      </Routes>
-    </ToastProvider>
+    <LanguageProvider>
+      <ToastProvider>
+        <Routes>
+          <Route path="/" element={<Login />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/keys" element={<KeyList />} />
+          <Route path="/keys/new" element={<KeyForm />} />
+          <Route path="/keys/:id" element={<KeyDetails />} />
+          <Route path="/reports" element={<ReportPage />} />
+          <Route path="/users" element={<UsersPage />} />
+          <Route path="/teams/:id" element={<TeamDetails />} />
+          <Route path="/inventories" element={<InventoriesPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/analytics" element={<Analytics />} />
+        </Routes>
+      </ToastProvider>
+    </LanguageProvider>
   );
 }
